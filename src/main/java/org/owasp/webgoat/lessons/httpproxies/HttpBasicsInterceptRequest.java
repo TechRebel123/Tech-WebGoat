@@ -7,13 +7,10 @@ package org.owasp.webgoat.lessons.httpproxies;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.Set;
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AttackResult;
-import org.springframework.http.HttpMethod;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,24 +18,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class HttpBasicsInterceptRequest implements AssignmentEndpoint {
 
-  @RequestMapping(
-      path = "/HttpProxies/intercept-request",
-      method = {RequestMethod.POST, RequestMethod.GET})
+  private static final Set<String> ALLOWED_VALUES = Set.of("doesn't really matter");
+
+  // Enforce POST only (GET is rejected with 405) and do not trust client-supplied headers
+  @PostMapping("/HttpProxies/intercept-request")
   @ResponseBody
   public AttackResult completed(
-      @RequestHeader(value = "x-request-intercepted", required = false) Boolean headerValue,
-      @RequestParam(value = "changeMe", required = false) String paramValue,
-      HttpServletRequest request) {
-    if (HttpMethod.POST.matches(request.getMethod())) {
-      return failed(this).feedback("http-proxies.intercept.failure").build();
-    }
-    if (headerValue != null
-        && paramValue != null
-        && headerValue
-        && "Requests are tampered easily".equalsIgnoreCase(paramValue)) {
+      @RequestParam(value = "changeMe", required = false) String paramValue) {
+    if (paramValue != null && ALLOWED_VALUES.contains(paramValue.trim())) {
       return success(this).feedback("http-proxies.intercept.success").build();
-    } else {
-      return failed(this).feedback("http-proxies.intercept.failure").build();
     }
+    return failed(this).feedback("http-proxies.intercept.failure").build();
   }
 }
